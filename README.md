@@ -27,11 +27,17 @@ La ventilation du Koolnova n'est jamais modifiée : seules la consigne et la mis
 
 [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Geoffrey33&repository=chauffage-intelligent&category=integration)
 
-1. Clique sur le bouton ci-dessus, ou dans HACS : menu ⋮ → **Dépôts personnalisés** → ajoute l'URL de ce dépôt, catégorie **Intégration**.
-2. Installe **Chauffage intelligent**, puis redémarre Home Assistant.
+1. Dans **HACS**, recherche **Chauffage intelligent** (ou clique sur le bouton ci-dessus pour ouvrir directement sa fiche).
+2. Clique sur **Télécharger**, puis redémarre Home Assistant.
 3. Ajoute l'intégration :
 
    [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=chauffage_intelligent)
+
+<details>
+<summary>Si l'intégration n'apparaît pas dans la recherche HACS</summary>
+
+Ajoute ce dépôt en dépôt personnalisé : HACS → menu ⋮ → **Dépôts personnalisés** → URL `https://github.com/Geoffrey33/chauffage-intelligent`, catégorie **Intégration**. Reprends ensuite à l'étape 2.
+</details>
 
 Chaque nouvelle version est publiée automatiquement comme release GitHub : HACS la propose aussitôt (voir [CHANGELOG.md](CHANGELOG.md)).
 
@@ -115,7 +121,7 @@ tue: []
 - Reliable sending: each setpoint is verified and re-sent if the device did not take it (notification after repeated failures).
 - Bundled dashboard card (`custom:chauffage-intelligent-card`, loaded automatically) with a thermostat dial, schedule editor, history and settings per room.
 
-**Installation**: add this repository to HACS as a custom repository (category *Integration*) using the button above, install, restart Home Assistant, then add the *Chauffage intelligent* integration. The user interface is available in French and English.
+**Installation**: search for *Chauffage intelligent* in HACS (or use the button above), download it, restart Home Assistant, then add the *Chauffage intelligent* integration. If it does not show up in the HACS search, add this repository as a custom repository (category *Integration*) first. The user interface is available in French and English.
 
 **Services**: `chauffage_intelligent.set_planning`, `boost`, `cancel_boost`, `resume`, `set_zone_settings`, `set_zone_mode`.
 
