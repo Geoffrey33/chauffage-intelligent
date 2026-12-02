@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.3.2
+- **Apprentissage des pièces rapides** : une préchauffe est désormais prise en compte dès 20 minutes (au lieu de 45). Les pièces qui chauffent vite n'avaient plus de préchauffe assez longue pour être mesurées, et leur vitesse ne pouvait plus se corriger.
+- « Objectif atteint nettement avant l'heure » s'adapte à la durée de la préchauffe (15 min, ou un quart d'une préchauffe courte).
+- **Mesures non retenues visibles** : une préchauffe écartée (trop courte, fenêtre ouverte, moins d'1 °C à rattraper, pas de montée) apparaît dans la dernière préchauffe avec sa raison, au lieu de passer inaperçue.
+
 ## 1.3.1
 - Release de référence pour le catalogue HACS : description, sujets et tickets du dépôt renseignés, validation HACS et hassfest complètes. Aucun changement de fonctionnement.
 

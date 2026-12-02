@@ -79,6 +79,8 @@ from .const import (
     GLOBAL_VACATION,
     EXT_FACTOR,
     REACHED_TOL,
+    LEARN_MIN_HOURS,
+    LEARN_MIN_RISE,
     NO_RISE_MAX,
     NO_RISE_MIN_HOURS,
     EXT_REF_TEMP,
@@ -633,35 +635,53 @@ class Manager:
         measured: float | None, slot_start: datetime, now: datetime,
     ) -> None:
         d = zone.data
-        if measured is None or not run.get("valid") or now - slot_start > timedelta(minutes=10):
+        if measured is None or now - slot_start > timedelta(minutes=10):
             return
         started = _dt(run["start"])
         hours = (slot_start - started).total_seconds() / 3600 if started else 0
         need = target - run["start_temp"]
-        if hours < 0.75 or need < 1.0:
-            return  # trop court ou rien à chauffer : pas d'information fiable
         out = run["out_sum"] / run["out_n"] if run.get("out_n") else None
         gap = target - measured
         old = float(d["speed"])
         rise = measured - run["start_temp"]
-        if not run.get("reached_at") and hours >= NO_RISE_MIN_HOURS and rise < NO_RISE_MAX:
-            # La pièce n'a pas monté du tout : ce n'est pas une vitesse de chauffe,
-            # la PAC n'a pas répondu (arrêt, défaut, dégivrage prolongé…). Pas d'apprentissage.
+        reached = _dt(run["reached_at"]) if run.get("reached_at") else None
+        reach_hours = (reached - started).total_seconds() / 3600 if reached and started else None
+
+        def ignored(reason: str) -> None:
+            # Mesure non retenue : on la garde visible (carte, attributs) avec sa raison.
             d["last_learning"] = {
                 "at": now.isoformat(),
                 "target": target,
                 "measured": measured,
                 "gap": round(gap, 2),
-                "reached_after": None,
+                "reached_after": round(reach_hours, 2) if reach_hours is not None else None,
                 "start_temp": run["start_temp"],
                 "hours": round(hours, 2),
                 "outdoor": round(out, 1) if out is not None else None,
-                "method": "ignorée (pas de montée)",
+                "method": f"ignorée ({reason})",
                 "sample": None,
                 "samples": len(d.get("speed_samples") or []),
                 "old_speed": old,
                 "new_speed": old,
             }
+            _LOGGER.info(
+                "%s : préchauffe de %.1f h (%.1f → %.1f °C, objectif %.1f) non retenue : %s",
+                zone.name, hours, run["start_temp"], measured, target, reason,
+            )
+
+        if not run.get("valid"):
+            ignored("fenêtre ouverte ou Koolnova en échec")
+            return
+        if need < LEARN_MIN_RISE:
+            ignored("moins d'1 °C à rattraper")
+            return
+        if hours < LEARN_MIN_HOURS:
+            ignored("préchauffe trop courte")
+            return
+        if not run.get("reached_at") and hours >= NO_RISE_MIN_HOURS and rise < NO_RISE_MAX:
+            # La pièce n'a pas monté du tout : ce n'est pas une vitesse de chauffe,
+            # la PAC n'a pas répondu (arrêt, défaut, dégivrage prolongé…). Pas d'apprentissage.
+            ignored("pas de montée")
             _LOGGER.warning(
                 "%s : pas de montée en %.1f h de préchauffe (%.1f → %.1f °C), mesure ignorée",
                 zone.name, hours, run["start_temp"], measured,
@@ -675,10 +695,9 @@ class Manager:
                 )
             )
             return
-        reached = _dt(run["reached_at"]) if run.get("reached_at") else None
-        reach_hours = (reached - started).total_seconds() / 3600 if reached and started else None
         ext = (1 + EXT_FACTOR * max(0.0, EXT_REF_TEMP - out)) if out is not None else 1.0
-        if reach_hours is not None and reach_hours < hours - 0.25:
+        # « nettement avant l'heure » : 15 min, ou un quart de la préchauffe si elle est courte
+        if reach_hours is not None and reach_hours < hours - min(0.25, hours / 4):
             # atteint nettement avant l'heure : vitesse réelle jusqu'à l'objectif
             sample = need / max(reach_hours, 0.25) * ext
             method = "atteinte"

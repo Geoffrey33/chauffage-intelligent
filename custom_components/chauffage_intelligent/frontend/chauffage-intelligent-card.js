@@ -766,6 +766,7 @@
             ${ll.reached_after != null ? `<span><ha-icon icon="mdi:flag-checkered"></ha-icon>objectif atteint en ${dur(Math.round(Number(ll.reached_after) * 60))}</span>` : ""}
             ${ll.outdoor != null ? `<span><ha-icon icon="mdi:weather-cloudy"></ha-icon>${fmtT(ll.outdoor)} dehors</span>` : ""}
             <span><ha-icon icon="mdi:speedometer"></ha-icon>${n(ll.old_speed, 2)} → ${n(ll.new_speed, 2)} °C/h</span>
+            ${String(ll.method || "").startsWith("ignorée") ? `<span><ha-icon icon="mdi:alert-circle-outline"></ha-icon>mesure ${ll.method}</span>` : ""}
           </div>
         </div>` : `<div class="hint">Aucune préchauffe mesurée pour l'instant.</div>`;
 

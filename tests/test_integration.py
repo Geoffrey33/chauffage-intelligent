@@ -353,6 +353,45 @@ async def test_learning_ignored_if_window(hass, setup, freezer):
     assert zone.data["speed"] == 2.5
 
 
+async def test_learning_short_preheat(hass, setup, freezer):
+    """Pièce rapide : une préchauffe d'une demi-heure est quand même apprise."""
+    entry, kool = setup
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": "number.salon_vitesse_de_chauffe", "value": 4.5}, blocking=True)
+    freezer.move_to(datetime(2026, 11, 16, 17, 15, tzinfo=TZ))
+    kool.set_state("heat", kool.temp, current=18.0)
+    await tick(hass, freezer, 15)
+    zone = next(iter(entry.runtime_data.zones.values()))
+    run = zone.data["preheat_run"]
+    assert run is not None
+    assert (datetime(2026, 11, 16, 18, 0, tzinfo=TZ) - datetime.fromisoformat(run["start"])).total_seconds() < 2700
+    freezer.move_to(datetime(2026, 11, 16, 17, 59, tzinfo=TZ))
+    kool.set_state("heat", kool.temp, current=20.5)
+    await tick(hass, freezer, 1)
+    last = zone.data["last_learning"]
+    assert not last["method"].startswith("ignorée")
+    assert last["sample"] is not None
+    assert len(zone.data["speed_samples"]) == 1
+
+
+async def test_learning_ignored_is_recorded(hass, setup, freezer):
+    """Une mesure non retenue reste visible avec sa raison."""
+    entry, kool = setup
+    freezer.move_to(datetime(2026, 11, 16, 16, 58, tzinfo=TZ))
+    kool.set_state("heat", kool.temp, current=18.0)
+    await tick(hass, freezer, 2)
+    hass.states.async_set(WINDOW, "on")
+    await tick(hass, freezer, 1)
+    hass.states.async_set(WINDOW, "off")
+    freezer.move_to(datetime(2026, 11, 16, 17, 59, tzinfo=TZ))
+    kool.set_state("heat", kool.temp, current=20.0)
+    await tick(hass, freezer, 1)
+    zone = next(iter(entry.runtime_data.zones.values()))
+    last = zone.data["last_learning"]
+    assert last["method"].startswith("ignorée")
+    assert last["new_speed"] == last["old_speed"] == 2.5
+
+
 def test_median_resists_one_bad_day():
     from custom_components.chauffage_intelligent.manager import Manager  # noqa: F401
     samples = sorted([2.0, 2.1, 0.5, 2.2, 1.9][-7:])

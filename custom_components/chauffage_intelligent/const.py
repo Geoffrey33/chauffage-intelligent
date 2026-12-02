@@ -131,6 +131,10 @@ REACHED_TOL = 0.25
 # Préchauffe sans montée (PAC qui n'a pas répondu) : pas d'apprentissage.
 NO_RISE_MAX = 0.5
 NO_RISE_MIN_HOURS = 1.0
+# Durée minimale d'une préchauffe pour en tirer une vitesse. Une pièce rapide peut
+# n'avoir besoin que d'une demi-heure : un seuil trop haut bloquerait l'apprentissage.
+LEARN_MIN_HOURS = 1 / 3
+LEARN_MIN_RISE = 1.0
 RETRY_AFTER_FAILURE_MIN = 30
 REVERT_WINDOW_MIN = 45
 
